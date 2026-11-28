@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "obsearch": {
+      "type": "http",
+      "url": "http://host.docker.internal:9000/mcp",
+      "headers": {
+        "Authorization": "Bearer ${OBSEARCH_TOKEN}"
+      }
+    }
+  }
+}

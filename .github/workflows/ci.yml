@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# Least privilege by default. Without this block every job inherits whatever
+# the repository default grants — historically write access to contents — so a
+# compromised dependency running in a test could push to the repo.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # Actions are pinned by commit SHA, not by tag: a tag is mutable and can
+      # be repointed at new code by whoever controls the action's repo, which
+      # is the shape most CI supply-chain attacks take. Dependabot (see
+      # .github/dependabot.yml) raises PRs to move these forward, so pinning
+      # does not mean going stale.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # setup-uv stopped publishing floating major tags after v7, so the
+      # comment tracks an exact release rather than @v9.
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.13"
+          enable-cache: true
+
+      # --frozen: lockfile drift fails the build instead of being silently
+      # resolved away, so CI tests the dependency set a release actually ships.
+      - name: Install dependencies
+        run: uv sync --all-groups --frozen
+
+      - name: Run tests
+        run: uv run pytest
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.13"
+          enable-cache: true
+
+      # The dependency tree pulls in onnxruntime, chromadb and huggingface-hub
+      # — large, fast-moving, and until now unwatched. This package is
+      # installed with `uvx`, so its tree is the user's supply chain.
+      # Separate job so an advisory is visible without masking a test failure.
+      #
+      # --disable-pip --no-deps: the exported file is already a fully resolved
+      # set, so pip-audit should read it rather than build a venv to re-resolve
+      # it (which also makes the step work without pip present).
+      #
+      # The four ignored IDs are ChromaDB advisories against its **HTTP server**
+      # — the /api/v2/tenants/... endpoints, cross-tenant authorization, and
+      # SimpleRBACAuthorizationProvider. obsearch never runs that server: it
+      # uses `chromadb.PersistentClient` against a local directory
+      # (index/vectors.py), so no endpoint, tenant or auth provider exists in
+      # this process to attack. There is no fixed release to move to — 1.5.9 is
+      # the latest and all four list it as affected. Re-check when chromadb
+      # publishes a fix and drop the ignores then; if the code ever gains an
+      # `HttpClient`, these stop being inapplicable and must come off.
+      - name: Audit dependencies for known vulnerabilities
+        run: |
+          uv export --frozen --no-dev --no-emit-project --format requirements.txt > requirements-audit.txt
+          uvx pip-audit --strict --disable-pip --no-deps \
+            --requirement requirements-audit.txt \
+            --ignore-vuln PYSEC-2026-311 \
+            --ignore-vuln PYSEC-2026-3813 \
+            --ignore-vuln PYSEC-2026-3814 \
+            --ignore-vuln PYSEC-2026-3815

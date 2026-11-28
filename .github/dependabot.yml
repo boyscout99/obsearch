@@ -1,0 +1,35 @@
+version: 2
+
+updates:
+  # The Python tree is what `uvx obsearch` installs onto a user's machine, and
+  # it includes onnxruntime, chromadb and huggingface-hub — large, fast-moving
+  # packages that were previously watched by nobody. Weekly, grouped, so the
+  # noise stays proportionate to a one-maintainer project.
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      python-dependencies:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    # Majors arrive as their own PR: every direct dependency in pyproject.toml
+    # is capped below its next breaking release on purpose, so raising a cap is
+    # a decision to test, not a routine bump.
+    open-pull-requests-limit: 5
+
+  # CI actions are pinned by SHA, which is only safe if something moves them
+  # forward — that something is this.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  # The Tier-1 sandbox example ships a Dockerfile users build and run.
+  - package-ecosystem: "docker"
+    directory: "/examples/tier1-sandbox"
+    schedule:
+      interval: "weekly"

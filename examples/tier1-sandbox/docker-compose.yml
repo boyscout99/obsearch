@@ -1,0 +1,86 @@
+services:
+  claude:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        TZ: ${TZ:-UTC}
+        CLAUDE_CODE_VERSION: "2.1.332"
+        GIT_DELTA_VERSION: "0.18.2"
+        ZSH_IN_DOCKER_VERSION: "1.2.0"
+    container_name: claude-sandbox
+
+    # Interactive TTY. Use `docker compose run --rm claude` to get a shell.
+    stdin_open: true
+    tty: true
+    command: ["zsh"]
+
+    working_dir: /workspace
+
+    # The ONLY two capabilities the official devcontainer grants, so the
+    # entrypoint's iptables/ipset firewall can run. We intentionally do NOT
+    # set `no-new-privileges` or `cap_drop: ALL` here: both would stop `sudo`
+    # from elevating and strip NET_ADMIN, breaking the firewall. The sandbox's
+    # security comes from the default-deny egress firewall, not cap-dropping.
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+
+    # Linux only: Docker Desktop (macOS/Windows) provides host.docker.internal
+    # itself; plain Docker Engine does not. Uncomment, and start the host
+    # server with `--host 0.0.0.0` plus OBSEARCH_TOKEN (see .env.example).
+    # extra_hosts:
+    #   - "host.docker.internal:host-gateway"
+
+    environment:
+      # No ANTHROPIC_API_KEY here on purpose: leaving it unset lets Claude
+      # Code fall back to subscription OAuth (`/login`) instead of key auth.
+      # To route API traffic through a local proxy, set ANTHROPIC_BASE_URL
+      # and add the proxy's address to init-firewall.sh's allowed set.
+      NODE_OPTIONS: "--max-old-space-size=4096"
+      CLAUDE_CONFIG_DIR: /home/node/.claude
+      POWERLEVEL9K_DISABLE_GITSTATUS: "true"
+      # Bearer token for the host's obsearch endpoint, expanded by Claude Code
+      # into the Authorization header in .mcp.json. Set it in .env to the same
+      # value `obsearch serve` was started with. Required whenever the server
+      # binds off loopback (Linux `--host 0.0.0.0`), which is also the case
+      # where anything else on the network could otherwise read the vault.
+      OBSEARCH_TOKEN: ${OBSEARCH_TOKEN:-}
+
+    volumes:
+      # --- Workspace ------------------------------------------------------
+      # The directory the agent actually works in. Set WORKSPACE_DIR in .env
+      # to point at a project; the default is a scratch dir next to this file.
+      # This must NOT be your vault — see the note at the bottom.
+      - ${WORKSPACE_DIR:-./workspace}:/workspace
+
+      # Project-scoped MCP config, mounted read-only so the container cannot
+      # rewrite its own boundary. Mounted separately from the workspace so it
+      # applies whatever WORKSPACE_DIR points at.
+      - ./.mcp.json:/workspace/.mcp.json:ro
+
+      # --- Claude config --------------------------------------------------
+      # Named volume = login and settings isolated inside the sandbox, exactly
+      # like the devcontainer. You will `/login` once per volume.
+      #
+      # To instead SHARE your host login/config, replace with:
+      #   - ~/.claude:/home/node/.claude
+      # Convenient, but it exposes your host history and per-project settings
+      # to the container. On Linux it also hits a uid mismatch (host files are
+      # uid 501, the container user `node` is uid 1000); fine on Docker Desktop.
+      - claude-config:/home/node/.claude
+
+      # --- Shell history (persisted across runs) --------------------------
+      - claude-bashhistory:/commandhistory
+
+      # --- NO vault mount, deliberately ------------------------------------
+      # The obsearch MCP server runs on the *host* and this container reaches
+      # it over http://host.docker.internal:9000/mcp (see .mcp.json). The
+      # vault filesystem is therefore invisible to Bash/Read in here, and the
+      # privacy-profile-enforcing MCP tools are the only way in. Mounting the
+      # vault — or running the server in-container, which requires the same
+      # mount — would defeat the entire point of this setup.
+
+volumes:
+  claude-config:
+  claude-bashhistory:

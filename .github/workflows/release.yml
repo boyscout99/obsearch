@@ -1,0 +1,78 @@
+name: Release
+
+# Publishing has been manual, which means the artifact on PyPI is whatever a
+# laptop built and uploaded: no record of which commit produced it, and a
+# long-lived API token sitting in a shell profile. For a package installed
+# with `uvx`, that artifact *is* the user's supply chain.
+#
+# This workflow replaces both halves. Trusted publishing (OIDC) swaps the
+# token for a short-lived credential PyPI issues to this workflow alone, and
+# attestations bind the uploaded wheel to the commit and workflow that built
+# it, which a user can verify.
+#
+# One-time setup before the first run: add a trusted publisher on PyPI for
+# project `obsearch`, owner `boyscout99`, repo `obsearch`, workflow
+# `release.yml`, environment `pypi`.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.13"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --all-groups --frozen
+
+      # The tag and the version in the source must agree, or the artifact is
+      # named something the repository cannot account for.
+      - name: Check the tag matches the packaged version
+        run: |
+          version="$(uv run --frozen python -c 'import obsearch; print(obsearch.__version__)')"
+          tag="${GITHUB_REF_NAME#v}"
+          test "$version" = "$tag" || {
+            echo "tag $tag does not match obsearch.__version__ $version" >&2
+            exit 1
+          }
+
+      - name: Run tests
+        run: uv run --frozen pytest
+
+      - name: Build
+        run: uv build
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      # Mints the short-lived OIDC token PyPI trades for an upload credential.
+      id-token: write
+      # Lets the upload carry a provenance attestation.
+      attestations: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # v1.13.0
+        with:
+          attestations: true

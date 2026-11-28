@@ -1,0 +1,73 @@
+[project]
+name = "obsearch"
+# Single source of truth: the module's __version__, which also backs
+# `obsearch --version`. Bump it there, not here.
+dynamic = ["version"]
+description = "MCP server for Obsidian vaults: hybrid retrieval with a server-enforced privacy boundary"
+readme = "README.md"
+requires-python = ">=3.13"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Tommaso Praturlon" }]
+keywords = [
+    "obsidian",
+    "mcp",
+    "rag",
+    "retrieval",
+    "semantic-search",
+    "claude",
+    "markdown",
+    "privacy",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Text Processing :: Indexing",
+]
+# `uvx --from <wheel>` ignores uv.lock and resolves fresh from PyPI, so every
+# range here is capped below the next breaking release. Raise a cap only after
+# testing against that release. For 0.x deps the breaking axis is the minor.
+dependencies = [
+    # Imported directly by server/mcp.py to run the rebuild off the event
+    # loop; it arrives with mcp anyway, but the import is ours to declare.
+    "anyio>=4.9,<5",
+    "chromadb>=1.0,<2",
+    # 0.9 is the first line that allows pillow 13, which fixes every pillow
+    # advisory pip-audit reports against 12.x (fastembed 0.8 caps it below 13).
+    "fastembed>=0.9,<0.10",
+    "flashrank>=0.2.10,<0.3",
+    "httpx>=0.27,<1",
+    # 2.x: MCPServer API (FastMCP was removed); see plans/mcp-2-migration.md.
+    "mcp>=2.3,<3",
+    "pyyaml>=6.0,<7",
+    "rank-bm25>=0.2.2,<0.3",
+]
+
+[project.urls]
+Homepage = "https://github.com/boyscout99/obsearch"
+Repository = "https://github.com/boyscout99/obsearch"
+Issues = "https://github.com/boyscout99/obsearch/issues"
+
+[project.scripts]
+obsearch = "obsearch.cli.main:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/obsearch/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/obsearch"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
