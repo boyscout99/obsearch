@@ -40,7 +40,7 @@ dependencies = [
     "fastembed>=0.9,<0.10",
     "flashrank>=0.2.10,<0.3",
     "httpx>=0.27,<1",
-    # 2.x: MCPServer API (FastMCP was removed); see plans/mcp-2-migration.md.
+    # 2.x: MCPServer API (FastMCP was removed).
     "mcp>=2.3,<3",
     "pyyaml>=6.0,<7",
     "rank-bm25>=0.2.2,<0.3",
@@ -60,14 +60,25 @@ dev = [
 ]
 
 [build-system]
-requires = ["hatchling"]
+# Build deps are not covered by uv.lock, so this range is the only thing
+# keeping a hatchling release from changing what gets published. 1.27 is the
+# first line with PEP 639 (`license` expression + `license-files`).
+requires = ["hatchling>=1.27,<2"]
 build-backend = "hatchling.build"
 
 [tool.hatch.version]
 path = "src/obsearch/__init__.py"
 
+# Pin core metadata to 2.4. hatchling 1.33 emits 2.5 by default, which the
+# twine bundled in pypa/gh-action-pypi-publish rejects ("'2.5' is not a valid
+# metadata version"), failing the release before upload. Nothing here needs a
+# 2.5 field; raise this only once the publish action accepts it.
 [tool.hatch.build.targets.wheel]
 packages = ["src/obsearch"]
+core-metadata-version = "2.4"
+
+[tool.hatch.build.targets.sdist]
+core-metadata-version = "2.4"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
