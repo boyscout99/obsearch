@@ -1,8 +1,12 @@
-# Obsidian Semantic Search MCP
+<p align="center">
+  <img src=".github/assets/obsearch-social-card.svg" alt="obsearch — Smart search for your Obsidian notes. Private by design." width="100%">
+</p>
+
+# obsearch: Obsidian Semantic Search MCP
 
 [![CI](https://github.com/boyscout99/obsearch/actions/workflows/ci.yml/badge.svg)](https://github.com/boyscout99/obsearch/actions/workflows/ci.yml)
 
-**Real retrieval for your Obsidian vault, as an MCP server — with private notes structurally unreachable by cloud AI.**
+**Smart search for your Obsidian notes. Private by design.** An MCP server that lets any LLM, cloud or local, query your vault.
 
 The package, the CLI, and the repo are all named `obsearch`.
 
