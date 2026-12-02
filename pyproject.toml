@@ -3,7 +3,7 @@ name = "obsearch"
 # Single source of truth: the module's __version__, which also backs
 # `obsearch --version`. Bump it there, not here.
 dynamic = ["version"]
-description = "MCP server for Obsidian vaults: hybrid retrieval with a server-enforced privacy boundary"
+description = "Smart search for your Obsidian notes. Private by design. An MCP server that lets any LLM, cloud or local, query your vault."
 readme = "README.md"
 requires-python = ">=3.13"
 license = "MIT"
