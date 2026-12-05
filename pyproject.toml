@@ -63,7 +63,7 @@ dev = [
 # Build deps are not covered by uv.lock, so this range is the only thing
 # keeping a hatchling release from changing what gets published. 1.27 is the
 # first line with PEP 639 (`license` expression + `license-files`).
-requires = ["hatchling>=1.27,<2"]
+requires = ["hatchling>=1.33.0,<2"]
 build-backend = "hatchling.build"
 
 [tool.hatch.version]
