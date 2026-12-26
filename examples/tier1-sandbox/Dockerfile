@@ -4,7 +4,7 @@
 # within this tag, so moving to the next Node LTS is a manual edit. Node 24 is
 # the current LTS; the official devcontainer's node:20 reached end-of-life on
 # 2026-04-30 and no longer receives security fixes.
-FROM node:26@sha256:f8e5d4bb28fa55c74f1345166a082a10b7c68f22304350c1ce0d18358ae94996
+FROM node:26@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21
 
 ARG TZ
 ENV TZ="$TZ"
